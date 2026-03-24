@@ -1,0 +1,426 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes">
+  <title>Controle de Estadia de Vagões • Cadastro</title>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: radial-gradient(circle at 20% 20%, #0ea5e9 0%, #0f172a 35%, #0b1224 70%);
+      min-height: 100vh;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+      color: #0f172a;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 30px;
+      box-shadow: 0 20px 80px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(4px);
+    }
+
+    .header { text-align: center; margin-bottom: 14px; }
+    .header h2 { font-size: clamp(24px, 5vw, 34px); color: #0f172a; }
+    .header p { color: #475569; margin-top: 6px; }
+
+    .tabs { display: flex; gap: 10px; margin: 18px 0 10px; }
+    .tabs button {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 12px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tabs button.active {
+      background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.25);
+    }
+
+    section { display: none; }
+    section.active { display: block; }
+
+    label { display: block; font-weight: 700; margin: 12px 0 6px; color: #0f172a; }
+    input, select {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: #0ea5e9;
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2);
+    }
+
+    .pill-options {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 12px;
+      border: 2px solid #e2e8f0;
+      cursor: pointer;
+      font-weight: 700;
+      color: #0f172a;
+      transition: all 0.2s;
+      background: #f8fafc;
+    }
+    .pill input { display: none; }
+    .pill.active {
+      border-color: #0ea5e9;
+      background: rgba(14, 165, 233, 0.12);
+      color: #0f172a;
+      box-shadow: 0 8px 20px rgba(14, 165, 233, 0.2);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-top: 6px;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 22px;
+    }
+    .button-row button {
+      flex: 1;
+      padding: 14px;
+      border-radius: 12px;
+      border: none;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.15s ease, box-shadow 0.2s;
+    }
+    .primary { background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%); box-shadow: 0 10px 24px rgba(37, 99, 235, 0.22); }
+    .secondary { background: #0f172a; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.25); }
+    .button-row button:active { transform: translateY(1px); }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: center;
+      font-size: 14px;
+    }
+    thead { background: #f8fafc; }
+    th { color: #0f172a; }
+
+    .tag {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .tag.carregamento { background: rgba(16, 185, 129, 0.12); color: #065f46; }
+    .tag.descarga { background: rgba(234, 179, 8, 0.15); color: #92400e; }
+
+    .area-select {
+      width: 140px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+    }
+
+    .action-btn {
+      background: #dc2626;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(120px);
+      background: #16a34a;
+      color: #fff;
+      padding: 14px 20px;
+      border-radius: 12px;
+      opacity: 0;
+      transition: 0.3s;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      z-index: 20;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.error { background: #dc2626; }
+
+    @media (max-width: 640px) {
+      .button-row { flex-direction: column; }
+      .area-select { width: 100%; }
+      th, td { font-size: 12px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="header">
+      <h2>Controle de Estadia de Vagões</h2>
+      <p>Cadastre, transfira de área e gerencie a permanência em tempo real</p>
+    </div>
+
+    <div class="tabs">
+      <button class="active" onclick="openTab(event,'cadastro')">Cadastro</button>
+      <button onclick="openTab(event,'gerenciar')">Gerenciar</button>
+    </div>
+
+    <section id="cadastro" class="active">
+      <div class="grid">
+        <div>
+          <label>Número da prancha</label>
+          <input id="prancha" placeholder="Ex: 4587" type="text">
+        </div>
+
+        <div>
+          <label>Hora de entrada</label>
+          <input id="entrada" type="datetime-local">
+        </div>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <label>Operação</label>
+        <div class="pill-options">
+          <label class="pill active">
+            <input type="radio" name="operacao" value="Carregamento" checked>
+            Carregamento
+          </label>
+          <label class="pill">
+            <input type="radio" name="operacao" value="Descarga">
+            Descarga
+          </label>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label>Tipo de vagão</label>
+          <input id="tipoVagao" placeholder="Ex: GDT, HFI, etc">
+        </div>
+        <div>
+          <label>Área</label>
+          <select id="area" aria-label="Área de alocação"></select>
+        </div>
+      </div>
+
+      <div class="grid" id="descargaRow" style="margin-top: 8px;">
+        <div>
+          <label>Tipo de descarga</label>
+          <select id="tipoDescarga">
+            <option value="">Selecione</option>
+            <option value="Gusa">Gusa</option>
+            <option value="Sucata">Sucata</option>
+            <option value="Tarugo">Tarugo</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="button-row">
+        <button class="primary" onclick="adicionar()">Cadastrar vagão</button>
+        <a href="Painel.html" style="text-decoration:none; flex:1;">
+          <button class="secondary" type="button">Ir para o painel</button>
+        </a>
+      </div>
+    </section>
+
+    <section id="gerenciar">
+      <table>
+        <thead>
+          <tr>
+            <th>Prancha</th>
+            <th>Operação</th>
+            <th>Tipo de vagão</th>
+            <th>Tipo de descarga</th>
+            <th>Área</th>
+            <th>Entrada</th>
+            <th>Transferir</th>
+            <th>Remover</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyGerenciar"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const API_URL = "/api/fila";
+    const AREAS = ["TR2", "Pepa", "L3", "PTL", "Sul", "Centro", "Norte", "N1", "N2"];
+
+    let fila = {};
+
+    /* Helpers */
+    function showToast(msg, err = false) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.className = "toast show" + (err ? " error" : "");
+      setTimeout(() => t.className = "toast", 2800);
+    }
+
+    function openTab(e, id) {
+      document.querySelectorAll("section").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      e.target.classList.add("active");
+      if (id === "gerenciar") carregar();
+    }
+
+    function setAreas() {
+      const areaSelect = document.getElementById("area");
+      areaSelect.innerHTML = AREAS.map(a => `<option value="${a}">${a}</option>`).join("");
+    }
+
+    function bindOperacaoToggle() {
+      document.querySelectorAll(".pill").forEach(pill => {
+        pill.addEventListener("click", () => {
+          document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+          pill.classList.add("active");
+          pill.querySelector("input").checked = true;
+          toggleDescargaRow();
+        });
+      });
+    }
+
+    function toggleDescargaRow() {
+      const operacao = document.querySelector('input[name="operacao"]:checked').value;
+      const row = document.getElementById("descargaRow");
+      const select = document.getElementById("tipoDescarga");
+      if (operacao === "Descarga") {
+        row.style.display = "grid";
+        select.disabled = false;
+      } else {
+        row.style.display = "none";
+        select.value = "";
+        select.disabled = true;
+      }
+    }
+
+    async function adicionar() {
+      const prancha = document.getElementById("prancha").value.trim();
+      const entrada = document.getElementById("entrada").value;
+      const operacao = document.querySelector('input[name="operacao"]:checked')?.value;
+      const tipoVagao = document.getElementById("tipoVagao").value.trim();
+      const area = document.getElementById("area").value;
+      const tipoDescarga = document.getElementById("tipoDescarga").value;
+
+      if (!prancha || !entrada || !operacao || !tipoVagao || !area) {
+        showToast("Preencha todos os campos obrigatórios", true);
+        return;
+      }
+      if (operacao === "Descarga" && !tipoDescarga) {
+        showToast("Informe o tipo de descarga", true);
+        return;
+      }
+
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prancha,
+          operacao,
+          entrada,
+          tipoVagao,
+          area,
+          tipoDescarga: operacao === "Descarga" ? tipoDescarga : ""
+        })
+      });
+
+      if (!res.ok) {
+        showToast("Erro ao cadastrar vagão", true);
+        return;
+      }
+
+      showToast("Vagão cadastrado com sucesso!");
+      document.getElementById("prancha").value = "";
+      document.getElementById("tipoVagao").value = "";
+    }
+
+    async function carregar() {
+      const res = await fetch(API_URL);
+      fila = await res.json();
+      const tbody = document.getElementById("tbodyGerenciar");
+      tbody.innerHTML = "";
+
+      Object.entries(fila).forEach(([id, v]) => {
+        const operTag = v.operacao === "Descarga" ? "descarga" : "carregamento";
+        const areaOptions = AREAS.map(a =>
+          `<option value="${a}" ${v.area === a ? "selected" : ""}>${a}</option>`).join("");
+
+        tbody.innerHTML += `
+          <tr>
+            <td>${v.prancha}</td>
+            <td><span class="tag ${operTag}">${v.operacao}</span></td>
+            <td>${v.tipoVagao || "-"}</td>
+            <td>${v.tipoDescarga || "-"}</td>
+            <td>${v.area || "-"}</td>
+            <td>${v.entrada ? new Date(v.entrada).toLocaleString("pt-BR") : "-"}</td>
+            <td>
+              <select class="area-select" onchange="transferir('${id}', this.value)">
+                ${areaOptions}
+              </select>
+            </td>
+            <td><button class="action-btn" onclick="remover('${id}')">Remover</button></td>
+          </tr>`;
+      });
+    }
+
+    async function transferir(id, area) {
+      await fetch(API_URL + "/" + id, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ area })
+      });
+      showToast("Área atualizada");
+    }
+
+    async function remover(id) {
+      if (!confirm("Remover este vagão da estadia?")) return;
+      await fetch(API_URL + "/" + id, { method: "DELETE" });
+      carregar();
+    }
+
+    /* Setup inicial */
+    setAreas();
+    bindOperacaoToggle();
+    toggleDescargaRow();
+
+    // Define datetime-local com horário atual ajustado ao fuso
+    const entradaInput = document.getElementById("entrada");
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    entradaInput.value = now.toISOString().slice(0,16);
+  </script>
+</body>
+</html>

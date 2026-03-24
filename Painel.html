@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="Painel em tempo real do controle de estadia de vagões">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Painel de Estadia de Vagões</title>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: linear-gradient(135deg, #0b1224 0%, #0f172a 40%, #0a1a33 100%);
+      color: #e2e8f0;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    #clock {
+      position: fixed;
+      top: 14px;
+      right: 18px;
+      font-size: clamp(16px, 2.4vw, 22px);
+      color: #22d3ee;
+      font-weight: 700;
+      background: rgba(34, 211, 238, 0.12);
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+    }
+
+    .header { text-align: center; margin-bottom: 20px; padding: 16px; }
+    .header h1 {
+      color: #22d3ee;
+      font-size: clamp(26px, 6vw, 46px);
+      margin-bottom: 10px;
+      text-shadow: 0 0 18px rgba(34, 211, 238, 0.4);
+    }
+    .header p { color: #94a3b8; }
+
+    .header-info {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .info-badge {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: clamp(13px, 3vw, 16px);
+      color: #e2e8f0;
+    }
+
+    .nav-link {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 12px 22px;
+      background: rgba(34, 211, 238, 0.18);
+      color: #22d3ee;
+      text-decoration: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      transition: all 0.2s;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+    }
+    .nav-link:hover { background: rgba(34, 211, 238, 0.28); transform: translateY(-2px); }
+
+    .board {
+      margin: 18px 0 10px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+    }
+    .area-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: grab;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .area-card:hover { border-color: #22d3ee; transform: translateY(-1px); }
+    .area-card.drop-target { border-color: #22d3ee; box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.2); }
+    .area-card h3 { color: #e2e8f0; font-size: 16px; }
+    .area-card span { color: #94a3b8; font-size: 14px; }
+
+    .table-container {
+      overflow-x: auto;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    table { width: 100%; border-collapse: collapse; min-width: 820px; }
+    thead { background: rgba(255, 255, 255, 0.04); position: sticky; top: 0; z-index: 10; }
+    th, td {
+      padding: 13px;
+      text-align: center;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      color: #e2e8f0;
+    }
+    th { color: #22d3ee; font-weight: 700; }
+    tbody tr:hover { background: rgba(34, 211, 238, 0.08); }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .tag.carregamento { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .tag.descarga { background: rgba(234, 179, 8, 0.18); color: #facc15; }
+
+    .badge-area {
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(148, 163, 184, 0.15);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #e2e8f0;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .tempo {
+      font-weight: 800;
+      color: #22d3ee;
+    }
+    .tempo-alerta { color: #f59e0b; font-weight: 800; }
+    .tempo-critico {
+      color: #f87171;
+      font-weight: 800;
+      animation: blink 1s infinite;
+    }
+    @keyframes blink { 50% { opacity: 0.4; } }
+
+    .transfer-select {
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      min-width: 120px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #94a3b8;
+      font-size: 18px;
+    }
+
+    .hint {
+      margin: 10px 0 14px;
+      color: #94a3b8;
+      text-align: center;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="clock"></div>
+
+<div class="header">
+  <h1>🚂 Painel de Estadia de Vagões</h1>
+  <p>Arraste um vagão para uma área ou use o seletor de transferência.</p>
+
+  <div class="header-info">
+    <div class="info-badge" id="totalVagoes">Total: 0</div>
+    <div class="info-badge" id="totalCarregamento">Carregamento: 0</div>
+    <div class="info-badge" id="totalDescarga">Descarga: 0</div>
+  </div>
+
+  <a href="Cadastro.html" class="nav-link">Novo cadastro</a>
+  <a href="index.html" class="nav-link">Início</a>
+</div>
+
+<div class="board" id="areasBoard"></div>
+<div class="hint">Dica: clique e arraste qualquer linha para a área desejada ou use a coluna "Transferir área".</div>
+
+<div class="table-container">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Prancha</th>
+        <th>Operação</th>
+        <th>Tipo de vagão</th>
+        <th>Área atual</th>
+        <th>Entrada</th>
+        <th>Permanência</th>
+        <th>Transferir área</th>
+      </tr>
+    </thead>
+    <tbody id="tbody">
+      <tr><td colspan="8" class="empty-state">Carregando...</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+  const API_URL = "/api/fila";
+  const AREAS = ["TR2", "Pepa", "L3", "PTL", "Sul", "Centro", "Norte", "N1", "N2"];
+  const tbody = document.getElementById("tbody");
+  const areasBoard = document.getElementById("areasBoard");
+  let fila = {};
+
+  function tempo(iso) {
+    const diff = Date.now() - new Date(iso).getTime();
+    const m = Math.floor(diff / 60000);
+    const h = Math.floor(m / 60);
+    const min = m % 60;
+    if (m < 0) return "-";
+    if (h > 0) return h + "h " + String(min).padStart(2, "0") + "min";
+    return m + " min";
+  }
+
+  function getTempoClass(min) {
+    if (min >= 960) return "tempo-critico";   // 16h+
+    if (min >= 480) return "tempo-alerta";    // 8h+
+    return "tempo";
+  }
+
+  function atualizarEstatisticas(lista) {
+    const total = lista.length;
+    const carregamento = lista.filter(v => v.operacao === "Carregamento").length;
+    const descarga = total - carregamento;
+    document.getElementById("totalVagoes").textContent = "Total: " + total;
+    document.getElementById("totalCarregamento").textContent = "Carregamento: " + carregamento;
+    document.getElementById("totalDescarga").textContent = "Descarga: " + descarga;
+  }
+
+  function renderAreasBoard(lista) {
+    const counts = AREAS.reduce((acc, area) => ({ ...acc, [area]: 0 }), {});
+    lista.forEach(v => { if (counts[v.area] !== undefined) counts[v.area] += 1; });
+    areasBoard.innerHTML = "";
+    AREAS.forEach(area => {
+      const card = document.createElement("div");
+      card.className = "area-card";
+      card.dataset.area = area;
+      card.innerHTML = `<h3>${area}</h3><span>${counts[area]} vagão(ões)</span>`;
+
+      card.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        card.classList.add("drop-target");
+      });
+      card.addEventListener("dragleave", () => card.classList.remove("drop-target"));
+      card.addEventListener("drop", (e) => {
+        e.preventDefault();
+        card.classList.remove("drop-target");
+        const id = e.dataTransfer.getData("text/plain");
+        if (id) transferir(id, area);
+      });
+
+      areasBoard.appendChild(card);
+    });
+  }
+
+  function render() {
+    const lista = Object.entries(fila)
+      .map(([id, v]) => ({ id, ...v }))
+      .sort((a, b) => new Date(a.entrada) - new Date(b.entrada));
+
+    if (!lista.length) {
+      tbody.innerHTML = `<tr><td colspan="8" class="empty-state">Nenhum vagão cadastrado</td></tr>`;
+      atualizarEstatisticas([]);
+      renderAreasBoard([]);
+      return;
+    }
+
+    tbody.innerHTML = "";
+    lista.forEach((v, i) => {
+      const permanenciaMin = Math.floor((Date.now() - new Date(v.entrada)) / 60000);
+      const tempoClass = getTempoClass(permanenciaMin);
+      const operTag = v.operacao === "Descarga" ? "descarga" : "carregamento";
+      const areaOptions = AREAS.map(a =>
+        `<option value="${a}" ${v.area === a ? "selected" : ""}>${a}</option>`).join("");
+
+      const tr = document.createElement("tr");
+      tr.draggable = true;
+      tr.dataset.id = v.id;
+      tr.addEventListener("dragstart", (e) => {
+        e.dataTransfer.setData("text/plain", v.id);
+      });
+
+      tr.innerHTML = `
+        <td>${i + 1}</td>
+        <td><strong>${v.prancha || "-"}</strong></td>
+        <td>
+          <span class="tag ${operTag}">
+            ${v.operacao}
+            ${v.tipoDescarga ? `• ${v.tipoDescarga}` : ""}
+          </span>
+        </td>
+        <td>${v.tipoVagao || "-"}</td>
+        <td><span class="badge-area">${v.area || "-"}</span></td>
+        <td>${v.entrada ? new Date(v.entrada).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}) : "-"}</td>
+        <td class="${tempoClass}">${v.entrada ? tempo(v.entrada) : "-"}</td>
+        <td>
+          <select class="transfer-select" onchange="transferir('${v.id}', this.value)">
+            ${areaOptions}
+          </select>
+        </td>`;
+
+      tbody.appendChild(tr);
+    });
+
+    atualizarEstatisticas(lista);
+    renderAreasBoard(lista);
+  }
+
+  async function transferir(id, area) {
+    await fetch(API_URL + "/" + id, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ area })
+    });
+    fila[id].area = area;
+    render();
+  }
+
+  async function carregar() {
+    try {
+      const res = await fetch(API_URL);
+      fila = await res.json();
+      render();
+    } catch {
+      tbody.innerHTML = `<tr><td colspan="8" class="empty-state">Erro ao carregar dados</td></tr>`;
+    }
+  }
+
+  function atualizarRelogio() {
+    document.getElementById("clock").textContent =
+      new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+
+  carregar();
+  setInterval(carregar, 6000);
+  setInterval(render, 15000);
+  setInterval(atualizarRelogio, 1000);
+  atualizarRelogio();
+</script>
+
+</body>
+</html>
